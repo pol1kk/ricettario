@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './lib/supabase';
+import { sessioneSalvata, supabase } from './lib/supabase';
 import { caricaDati, leggiCache, scriviCache, type Dati } from './lib/dati';
 import { lunedi, oggi } from './lib/date';
 import { PRINCIPALI, usaRotta } from './lib/rotta';
@@ -23,17 +23,20 @@ import Obiettivi from './screens/Obiettivi';
 type Stato = { tipo: 'carico' } | { tipo: 'errore'; messaggio: string } | { tipo: 'pronto'; dati: Dati };
 
 export default function App() {
-  // undefined = sessione non ancora letta; null = nessun accesso
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  // Si parte dall'accesso salvato sul telefono, senza aspettare che venga rinnovato in rete.
+  // undefined = nessun accesso salvato, ma forse uno in arrivo dal link via email; null = nessun accesso
+  const [session, setSession] = useState<Session | null | undefined>(() => sessioneSalvata() ?? undefined);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSession(s));
+    // senza rete il rinnovo fallisce ma l'accesso resta salvato: si esce solo quando non c'è più
+    const aggiorna = (s: Session | null) => setSession(s ?? sessioneSalvata());
+    supabase.auth.getSession().then(({ data }) => aggiorna(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => aggiorna(s));
     return () => data.subscription.unsubscribe();
   }, []);
 
   if (session === undefined) return null;
-  return session ? <Dentro session={session} /> : <Login />;
+  return session ? <Dentro key={session.user.id} session={session} /> : <Login />;
 }
 
 function Dentro({ session }: { session: Session }) {
