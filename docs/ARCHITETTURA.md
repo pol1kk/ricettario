@@ -75,6 +75,10 @@ L'indirizzo è nel frammento (`#/…`). `usaRotta()` restituisce la rotta corren
 - **Schema di una schermata con dati propri** (copialo: `Menu.tsx`, `Diario.tsx`, `Dispensa.tsx` sono uguali):
   stato iniziale dalla copia locale (`leggiCache`), funzione `carica()` che legge dal database e aggiorna stato
   e copia, funzione `fai(azione)` che esegue una scrittura, ricarica e mostra l'errore se fallisce.
+- **Apertura**: `App.tsx` parte dall'accesso salvato sul telefono (`sessioneSalvata()` in `lib/supabase.ts`) e dalla copia
+  dei dati, senza aspettare la rete. L'accesso scade dopo un'ora: il rinnovo avviene dietro, e le richieste al database
+  lo aspettano. Se il rinnovo non riesce, le richieste falliscono come senza connessione (`soloConAccesso`): non
+  devono mai partire come utente anonimo, perché tornerebbero elenchi vuoti al posto dei dati. Prova: `prove/apertura.cjs`.
 - **Senza rete**: tutto si può leggere dall'ultima copia; si può scrivere solo nella lista della spesa
   (spunte, voci nuove, cambio reparto), tramite la coda di `lib/lista.ts`. Le altre scritture mostrano un errore.
 - Copie locali (`localStorage`, prefisso `ricettario.`): `dati`, `piano.<lunedì>`, `lista`, `lista.base`,
